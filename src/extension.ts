@@ -30,6 +30,7 @@ import {
   resolveRepository,
   rollbackCreated,
   NotARepositoryError,
+  UnbornHeadError,
   type PreparedWorktree,
   type RemovalResult,
   type RemovalSnapshot,
@@ -619,8 +620,9 @@ export default function piWorktreeExtension(pi: ExtensionAPI): void {
       }
     } catch (error) {
       ctx.ui.setStatus(STATUS_KEY, undefined);
-      // Starting Pi outside a Git repository is normal; there is simply no lease to take.
-      if (error instanceof NotARepositoryError) return;
+      // Starting Pi outside a Git repository, or in one with no commits yet, is normal;
+      // there is simply no lease to take. Worktree commands still report these errors.
+      if (error instanceof NotARepositoryError || error instanceof UnbornHeadError) return;
       ctx.ui.notify(`Worktree lease/status setup failed: ${errorMessage(error)}`, "warning");
     }
   });

@@ -58,6 +58,17 @@ export class NotARepositoryError extends Error {
   }
 }
 
+/**
+ * The repository exists but has no commits yet (unborn HEAD), so no worktree can be
+ * created from it. Like NotARepositoryError, session start treats this as "nothing to do".
+ */
+export class UnbornHeadError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "UnbornHeadError";
+  }
+}
+
 export async function resolveRepository(cwd: string): Promise<RepositoryContext> {
   let bare: string;
   try { bare = (await runGit(["rev-parse", "--is-bare-repository"], cwd)).stdout.trim(); }
@@ -66,7 +77,7 @@ export async function resolveRepository(cwd: string): Promise<RepositoryContext>
 
   const sourceRoot = await canonicalExisting((await runGit(["rev-parse", "--show-toplevel"], cwd)).stdout.trim());
   await runGit(["rev-parse", "--verify", "HEAD^{commit}"], sourceRoot).catch((error: unknown) => {
-    throw new Error(`Repository has no committed HEAD (unborn HEAD is unsupported): ${error instanceof Error ? error.message : String(error)}`);
+    throw new UnbornHeadError(`Repository has no commits yet; make a first commit before using worktrees: ${error instanceof Error ? error.message : String(error)}`);
   });
   const commonOutput = (await runGit(["rev-parse", "--git-common-dir"], sourceRoot)).stdout.trim();
   const commonDir = await canonicalExisting(resolve(sourceRoot, commonOutput));
